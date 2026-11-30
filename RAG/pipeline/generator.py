@@ -2,9 +2,7 @@ from openai import OpenAI
 
 
 def generate_answer(
-    prompt: str,
-    client: OpenAI,
-    model: str,
+    prompt: str, client: OpenAI, model: str, temperature: float = 0.7
 ) -> str:
 
     if not prompt.strip():
@@ -17,6 +15,7 @@ def generate_answer(
             {
                 "role": "user",
                 "content": prompt,
+                "temperature": temperature,
             }
         ],
     )
