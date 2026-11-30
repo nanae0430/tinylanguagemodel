@@ -11,13 +11,8 @@ def generate_answer(
     # TODO 1:
     response = client.chat.completions.create(
         model=model or "deepseek-flash",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt,
-                "temperature": temperature,
-            }
-        ],
+        messages=[{"role": "user", "content": prompt}],
+        temperature=temperature,
     )
     # TODO 2:
     answer = response.choices[0].message.content
