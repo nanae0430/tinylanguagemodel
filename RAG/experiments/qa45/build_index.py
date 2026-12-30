@@ -15,9 +15,9 @@ from sentence_transformers import SentenceTransformer
 from RAG.pipeline.schema import Chunk
 from RAG.pipeline.embedding import encode_chunks
 from RAG.pipeline.storage import save_index, save_bm25_index, save_source_map
-from RAG.rag import build_bm25_index, tokenize
+from RAG.retrieval.bm25 import build_bm25_index, tokenize
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = ROOT / "RAG" / "eval_45"
 INDEX_DIR = ROOT / "RAG" / "index" / "qa45"
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

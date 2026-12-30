@@ -1,11 +1,15 @@
-from evaluation import RetrievalDataset, metrics
-from rag import bm25, tokenize, build_bm25_index, bm25_search, cos_similarity, rrf
+from RAG.evaluation import RetrievalDataset, metrics
+from RAG.rag import bm25, tokenize, build_bm25_index, bm25_search, cos_similarity, rrf
 import torch, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = ROOT / "scifact_benchmark" / "mini"
 from sentence_transformers import SentenceTransformer
 from sentence_transformers import CrossEncoder
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
-data = RetrievalDataset("scifact_benchmark/mini", split="dev")
+data = RetrievalDataset(str(DATA_DIR), split="dev")
 k = 10
 docs_origin = data.doc_texts
 queries_origin = data.query_texts

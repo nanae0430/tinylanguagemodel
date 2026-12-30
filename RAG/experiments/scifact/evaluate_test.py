@@ -1,3 +1,4 @@
+from pathlib import Path
 from sentence_transformers import SentenceTransformer, CrossEncoder
 
 from RAG.evaluation import RetrievalDataset, metrics
@@ -8,10 +9,14 @@ import torch
 import numpy as np
 import time
 
-data = RetrievalDataset("scifact_benchmark/mini", split="test")
+ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = ROOT / "scifact_benchmark" / "mini"
+INDEX_DIR = ROOT / "RAG" / "index_scifact"
+
+data = RetrievalDataset(str(DATA_DIR), split="test")
 
 
-embeddings, chunks = load_index("RAG/index_scifact")
+embeddings, chunks = load_index(str(INDEX_DIR))
 bm25_index = load_bm25_index("RAG/index_scifact")
 
 embedding_model = SentenceTransformer(

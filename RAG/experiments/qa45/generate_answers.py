@@ -56,18 +56,22 @@ explicitly abstain. Do not cite irrelevant evidence.""",
     return answer, results
 
 
+ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = ROOT / "RAG" / "eval_45"
+INDEX_DIR = ROOT / "RAG" / "index" / "qa45"
+
+
 def main():
-    # 1. 加载 QA45 索引（RAG/index/qa45）
-    embeddings, chunks = load_index("RAG/index/qa45")
-    bm25_index = load_bm25_index("RAG/index/qa45")
-    source_map = load_source_map("RAG/index/qa45")
+    embeddings, chunks = load_index(str(INDEX_DIR))
+    bm25_index = load_bm25_index(str(INDEX_DIR))
+    source_map = load_source_map(str(INDEX_DIR))
     # 2. 初始化 SentenceTransformer 和 CrossEncoder
     embedding_model = SentenceTransformer(
         "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     )
     reranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
     # 3. 读取 .env，创建 DeepSeek Client
-    config = dotenv_values(Path(__file__).resolve().parent / ".env")
+    config = dotenv_values(ROOT / ".env")
 
     api_key = config.get("DEEPSEEK_API_KEY")
     base_url = config.get("DEEPSEEK_BASE_URL")
@@ -80,7 +84,7 @@ def main():
 
     # 4. 调用 answer_one_question()
     with open(
-        r"RAG\LLM_RAG_QA_Eval_45\qa_eval_45_questions.jsonl", "r", encoding="utf-8"
+        str(DATA_DIR / "qa_eval_45_questions.jsonl"), "r", encoding="utf-8"
     ) as f:
         queries = [json.loads(line) for line in f if line.strip()]
     qa = []
@@ -122,7 +126,7 @@ def main():
 
     answerable_ids = set()
 
-    with open("RAG/LLM_RAG_QA_Eval_45/qrels.tsv", "r", encoding="utf-8-sig") as f:
+    with open(str(DATA_DIR / "qrels.tsv"), "r", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f, delimiter="\t")
 
         for row in reader:
@@ -135,7 +139,7 @@ def main():
     print(f"correct_refusal:\n{correct_refusal}")
     print(f"false_refusal:\n{false_refusal}")
     print(f"missed_refusal:\n{missed_refusal}")
-    output_dir = Path("RAG/eval_45")
+    output_dir = DATA_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
 
     with (output_dir / "predictions.jsonl").open("w", encoding="utf-8") as f:

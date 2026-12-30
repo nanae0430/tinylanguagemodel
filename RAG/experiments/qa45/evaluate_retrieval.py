@@ -17,7 +17,7 @@ from sentence_transformers import SentenceTransformer, CrossEncoder
 from RAG.pipeline.storage import load_index, load_bm25_index
 from RAG.pipeline.query_pipeline import retrieve
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "RAG" / "eval_45"
 INDEX = ROOT / "RAG" / "index" / "qa45"
 

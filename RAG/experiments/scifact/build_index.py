@@ -1,8 +1,13 @@
+from pathlib import Path
 import time
 
 from sentence_transformers import SentenceTransformer
 from RAG.pipeline.index_builder import build_index
 from RAG.pipeline.storage import load_index, load_source_map
+
+ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = ROOT / "scifact_benchmark" / "mini"
+INDEX_DIR = ROOT / "RAG" / "index_scifact"
 
 model = SentenceTransformer(
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -11,8 +16,8 @@ model = SentenceTransformer(
 start = time.perf_counter()
 
 build_index(
-    source_dir="scifact_benchmark/mini/corpus.jsonl",
-    index_dir="RAG/index_scifact",
+    source_dir=str(DATA_DIR / "corpus.jsonl"),
+    index_dir=str(INDEX_DIR),
     model=model,
     chunk_size=500,
     overlap=100,

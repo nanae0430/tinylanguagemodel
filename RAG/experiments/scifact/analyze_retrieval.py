@@ -7,6 +7,11 @@ from RAG.pipeline.query_pipeline import retrieve
 import torch
 import numpy as np
 import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = ROOT / "scifact_benchmark" / "mini"
+INDEX_DIR = ROOT / "RAG" / "index_scifact"
 
 
 def measure_time(fn):
@@ -22,9 +27,9 @@ def measure_time(fn):
     return result, time.perf_counter() - start
 
 
-data = RetrievalDataset("scifact_benchmark/mini", split="dev")
+data = RetrievalDataset(str(DATA_DIR), split="dev")
 
-embeddings, chunks = load_index("RAG/index_scifact")
+embeddings, chunks = load_index(str(INDEX_DIR))
 bm25_index = load_bm25_index("RAG/index_scifact")
 
 embedding_model = SentenceTransformer(
