@@ -87,8 +87,7 @@ def append_bm25_index(index: dict, new_docs: list[list[str]]) -> dict:
             target[doc_id + num_docs] = freq
     # TODO 4: 更新 num_docs 和 doc_lengths
     num_docs += len(new_docs)
-    new_doc_lengths = [len(doc) for doc in new_docs]
-    doc_lengths.extend(new_doc_lengths)
+    doc_lengths += [len(doc) for doc in new_docs]
     # TODO 5: 重新计算 avgdl
     avgdl = sum(doc_lengths) / num_docs
 
