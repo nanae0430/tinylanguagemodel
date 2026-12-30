@@ -3,7 +3,8 @@ from dotenv import dotenv_values
 from openai import OpenAI
 
 # 读取项目根目录下的 .env
-config = dotenv_values(Path(__file__).resolve().parent / ".env")
+ROOT = Path(__file__).resolve().parents[1]
+config = dotenv_values(ROOT / ".env")
 
 api_key = config.get("DEEPSEEK_API_KEY")
 base_url = config.get("DEEPSEEK_BASE_URL")

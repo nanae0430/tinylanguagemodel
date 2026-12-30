@@ -1,6 +1,6 @@
 from sentence_transformers import SentenceTransformer
 from .schema import Chunk
-from RAG.rag import tokenize, build_bm25_index, bm25_search
+from RAG.retrieval.bm25 import tokenize, build_bm25_index, bm25_search
 import torch
 
 

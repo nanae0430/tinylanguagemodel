@@ -11,7 +11,7 @@ from .storage import (
 )
 from .loader import load_documents
 from sentence_transformers import SentenceTransformer
-from RAG.rag import build_bm25_index, tokenize, build_inverted_index
+from RAG.retrieval.bm25 import build_bm25_index, tokenize, build_inverted_index
 from pathlib import Path
 from .loader import load_jsonl
 import torch, math

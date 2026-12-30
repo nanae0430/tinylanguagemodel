@@ -18,3 +18,9 @@ LLM_RAG_QA_Eval_45/
 LOCAL_USAGE.md
 eval_45
 document/
+# Test and local experiment outputs
+.pytest_cache/
+.coverage
+htmlcov/
+artifacts/checkpoints/
+artifacts/indexes/

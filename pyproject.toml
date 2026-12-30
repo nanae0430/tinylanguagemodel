@@ -17,3 +17,12 @@ dependencies = [
 where = ["."]
 include = ["RAG*"]
 namespaces = true
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+zh = ["jieba>=0.42.1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"
