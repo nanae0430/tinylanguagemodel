@@ -70,7 +70,7 @@
 | `RAG/pipeline/prompt_builder.py` | 上下文编号和回答约束 |
 | `RAG/pipeline/generator.py` | DeepSeek-compatible Chat Completions |
 | `RAG/pipeline/citation.py` | 生成引用 `[n]` 的合法编号校验 |
-| `RAG/build_dataset.py` | 构建可复现的 SciFact Mini/Full 数据 |
+| `RAG/scripts/build_scifact_dataset.py` | 构建可复现的 SciFact Mini/Full 数据 |
 | `RAG/evaluation.py` | SciFact Qrels 和 Recall/Hit/MRR 计算 |
 | `RAG/benchimark_scifact.py` | **历史版本**的整篇 Document 检索对照 |
 | `test_pipeline.py` | 各模块功能与 Smoke Test |
@@ -85,14 +85,14 @@
 `Document(doc_id, source, text)` 转为 `Chunk(chunk_id, doc_id, start_char, end_char, text)`。TXT/MD 以相对路径哈希作为 Document ID；SciFact JSONL 则直接保留 `_id`，用于对齐 Qrels。
 
 ~~~text
-RAG/index_scifact/
+artifacts/indexes/scifact/
 ├── chunks.json        # Chunk 元数据和文本
 ├── embeddings.pt      # [num_chunks, embedding_dim] 张量
 ├── bm25.json          # BM25 postings、IDF、文档长度
 └── sources.json       # doc_id -> source
 ~~~
 
-`*.pt`、`*.jsonl` 和本地 `scifact_benchmark` 数据由仓库的 `.gitignore` 排除，因此仅克隆仓库不代表已下载全部索引或评测数据。请按下述步骤重建。旧版 `RAG/index_scifact/` 中即使有 JSON 文件，也需要与本地重新生成的 `embeddings.pt` 保持一致。
+`*.pt`、`*.jsonl` 和本地 `data/processed/benchmarks/scifact` 数据由仓库的 `.gitignore` 排除，因此仅克隆仓库不代表已下载全部索引或评测数据。请按下述步骤重建。旧版 `artifacts/indexes/scifact/` 中即使有 JSON 文件，也需要与本地重新生成的 `embeddings.pt` 保持一致。
 
 ## 3. 快速运行
 
@@ -108,29 +108,29 @@ python -m pip install sentence-transformers openai python-dotenv numpy
 
 ### 3.1 生成 SciFact Mini 数据集
 
-仓库根目录已保存 `scifact.zip`；亦可使用 `build_dataset.py` 的自动下载功能。
+仓库根目录已保存 `data/raw/benchmarks/scifact/scifact.zip`；亦可使用 `build_dataset.py` 的自动下载功能。
 
 ~~~bash
-python RAG/build_dataset.py --source scifact.zip --output scifact_benchmark --no-full
+python RAG/scripts/build_scifact_dataset.py --source data/raw/benchmarks/scifact/scifact.zip --output data/processed/benchmarks/scifact --no-full
 ~~~
 
 默认生成：
 
-- `scifact_benchmark/mini/corpus.jsonl`：1,000 篇标题 + 摘要。
-- `scifact_benchmark/mini/queries.jsonl`：200 条有标注的 Claim。
-- `scifact_benchmark/mini/qrels/dev.tsv`：40 条 Dev Query 的相关文档标签。
-- `scifact_benchmark/mini/qrels/test.tsv`：160 条 Test Query 的相关文档标签。
+- `data/processed/benchmarks/scifact/mini/corpus.jsonl`：1,000 篇标题 + 摘要。
+- `data/processed/benchmarks/scifact/mini/queries.jsonl`：200 条有标注的 Claim。
+- `data/processed/benchmarks/scifact/mini/qrels/dev.tsv`：40 条 Dev Query 的相关文档标签。
+- `data/processed/benchmarks/scifact/mini/qrels/test.tsv`：160 条 Test Query 的相关文档标签。
 
 数据生成固定随机种子 `39`，并确保被选中 Query 的已标注正例存在于这 1,000 篇文档中。**这是缩减语料的自定义 Mini Benchmark，不是官方 BEIR SciFact 全量排行榜结果。**
 
 ### 3.2 功能测试与离线索引
 
 ~~~bash
-python test_pipeline.py
-python test_scifact_index.py
+python -m examples.rag_pipeline_smoke
+python -m RAG.experiments.scifact.build_index
 ~~~
 
-`test_scifact_index.py` 使用 `chunk_size=500`、`overlap=100` 构建索引，数据来源为 `scifact_benchmark/mini/corpus.jsonl`，输出至 `RAG/index_scifact/`。
+`test_scifact_index.py` 使用 `chunk_size=500`、`overlap=100` 构建索引，数据来源为 `data/processed/benchmarks/scifact/mini/corpus.jsonl`，输出至 `artifacts/indexes/scifact/`。
 
 一次本地运行记录：
 
@@ -147,10 +147,10 @@ python test_scifact_index.py
 
 ~~~bash
 # 开发集：四阶段消融、未命中分析、K 对照、阶段延迟
-python test_scifact_retrieval.py
+python -m RAG.experiments.scifact.analyze_retrieval
 
 # 独立测试集：仅评测固定方案
-python test_scifact_final.py
+python -m RAG.experiments.scifact.evaluate_test
 ~~~
 
 当前 Chunk 级 Pipeline 的评测配置：
@@ -171,7 +171,7 @@ python test_scifact_final.py
 
 ### 3.4 三文档端到端 RAG Smoke Test
 
-先运行 `python test_pipeline.py` 以构建 `RAG/index_smoke`。在根目录创建仅供本地使用的 `.env`：
+先运行 `python -m examples.rag_pipeline_smoke` 以构建 `RAG/index_smoke`。在根目录创建仅供本地使用的 `.env`：
 
 ~~~dotenv
 DEEPSEEK_API_KEY=your_api_key
@@ -182,8 +182,8 @@ DEEPSEEK_MODEL=your_available_model
 随后：
 
 ~~~bash
-python test_api.py
-python test_rag.py
+python -m examples.llm_api_demo
+python -m examples.rag_query_demo
 ~~~
 
 `test_rag.py` 读取本地索引，执行 Dense + BM25 → RRF → Cross-Encoder → Prompt → DeepSeek，输出答案、各引用对应的 Source / Chunk ID / 分数，以及 `Citation valid`。`.env` 已加入 Git 忽略规则，**不要提交真实 API Key**。模型名请使用你的账号实际可用的 DeepSeek 模型。
@@ -289,7 +289,7 @@ Cross-Encoder 约占平均检索耗时的 80%，是当前主要延迟来源，�
 
 ~~~bash
 python -m pip install jieba
-python test_bm25_multilingual.py
+pytest tests/unit/test_bm25_multilingual.py
 ~~~
 
 可以单独测试分词：
@@ -307,3 +307,8 @@ print(tokenize("The LS-DYNA model uses ALE."))
 - 纯英文的分词规则未改变，所以历史 SciFact 英文实验仍有可比性；新增 `jieba` 在检测到中文时才会导入。
 - `jieba` 是通用中文分词器；复杂的材料牌号、求解器关键字和工程术语可能还需 `jieba.add_word()` 或用户词典，但**词典必须在索引构建与查询时保持一致**。
 - 这次仅完成 BM25 的**中英混合分词支持与功能测试**，不意味着完整 RAG 的中文检索和回答质量已经完成验证。后续还需要多语言 Cross-Encoder 与领域数据评测。
+
+
+## 9. QA45 本地评测
+
+QA45 数据、索引和生成结果分别位于 `data/processed/benchmarks/qa45/`、`artifacts/indexes/qa45/` 和 `artifacts/evaluations/qa45/`。完整步骤见 [docs/QA45.md](../docs/QA45.md)。所有评测数据与索引均为本地文件，不提交到 Git。

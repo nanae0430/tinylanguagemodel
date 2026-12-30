@@ -33,6 +33,7 @@ artifacts/evaluations/
 # Generated/processed datasets are reproducible or local-only
 data/processed/
 data/raw/benchmarks/qa45/
+data/raw/sft/
 RAG/eval_45/
 RAG/LLM_RAG_QA_Eval_45/
 RAG/index/

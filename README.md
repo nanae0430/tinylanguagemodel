@@ -49,13 +49,15 @@ Mini 使用自定义的 1,000 篇缩减语料与 Dev/Test 划分，**不代表�
 | `MODEL/train.py` | 数据加载、模型配置、四组对照训练和断点续训入口 |
 | `MODEL/benchmark.py` | 训练和生成的性能测量；当前主入口测量四组模型的训练性能 |
 | `MODEL/generate.py` | 使用 checkpoint 进行生成和 KV cache 调用的实验脚本 |
-| `MODEL/TinyStories-valid.txt` | 本项目使用的原始 TinyStories 文本 |
-| `MODEL/train_text.txt` / `MODEL/val_text.txt` | 本项目划分得到的训练和验证文本 |
-| `BPE/tiny_story.model` / `BPE/tiny_story.vocab` | 保存的 tokenizer 规则和可读词表 |
+| `data/raw/language_model/TinyStories-valid.txt` | 本项目使用的原始 TinyStories 文本 |
+| `data/processed/language_model/train_text.txt` / `data/processed/language_model/val_text.txt` | 本项目划分得到的训练和验证文本 |
+| `artifacts/tokenizers/tiny_story.model` / `artifacts/tokenizers/tiny_story.vocab` | 保存的 tokenizer 规则和可读词表 |
 
-运行时还需要本地生成的 `train_tensor.pt`、`val_tensor.pt`，以及训练产生的 checkpoint。仓库的 `.gitignore` 忽略了 `*.pt`，这些文件不会随 `git clone` 下载。
+运行时还需要本地生成的 `data/processed/language_model/train_tensor.pt`、`val_tensor.pt`，以及 `artifacts/checkpoints/pretraining/` 下的 checkpoint。`.pt` 文件属于本地运行产物，不随 `git clone` 下载。
 
 ## 环境与运行
+
+项目目录约定：`BPE/`、`MODEL/`、`SFT/`、`RAG/` 只放代码；`data/raw/` 保存原始数据，`data/processed/` 保存可再生成的处理数据；`artifacts/` 保存 Tokenizer、Checkpoint、索引和评测输出。路径常量集中在 `config/paths.py`。
 
 ### 1. 获取项目
 
@@ -66,7 +68,7 @@ cd tinylanguagemodel
 
 以下 MODEL/BPE 命令涉及脚本的相对路径：源码保存在子目录，训练缓存、模型文件与 checkpoint 的实际工作目录需按脚本中的相对路径准备；运行时建议从仓库根目录执行模块式导入。RAG 的独立运行流程请查看 [RAG/README.md](RAG/README.md)。
 
-使用 Python 3.10 或以上版本，并安装 `torch` 和 `regex`。PyTorch 的安装命令按操作系统和计算平台从 [官方安装页](https://pytorch.org/get-started/locally/) 选择。
+使用 Python 3.11 或以上版本，并安装项目依赖。项目统一通过 `config/paths.py` 管理数据、Tokenizer、Checkpoint 与索引路径，命令建议从仓库根目录以 `python -m ...` 方式运行。PyTorch 的安装命令按操作系统和计算平台从 [官方安装页](https://pytorch.org/get-started/locally/) 选择。
 
 ```bash
 python -m pip install regex
@@ -81,41 +83,44 @@ python -c "import sys, torch; print(sys.executable); print(torch.__version__); p
 
 本项目使用 [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) 的 `TinyStories-valid.txt`。在该文件约 90% 的位置向前寻找最近的 `<|endoftext|>`，保留完整故事边界，再划分项目自己的训练和验证文本。
 
-Tokenizer 仅使用前面的训练文本训练。这里的验证集是本项目从该文件中划出的后约 10%，与 TinyStories 官方数据划分的含义不同。
+Tokenizer 文件保存在 `artifacts/tokenizers/`；训练/验证文本保存在 `data/processed/language_model/`。Tokenizer 仅使用前面的训练文本训练。这里的验证集是本项目从该文件中划出的后约 10%，与 TinyStories 官方数据划分的含义不同。
 
-仓库已经包含 `train_text.txt`、`val_text.txt` 和 `tiny_story.model`，换电脑后可以直接使用。如果需要重新划分数据并训练 tokenizer，运行：
+仓库已经包含训练/验证文本与 `artifacts/tokenizers/tiny_story.model`，换电脑后可以直接使用。如果需要重新划分数据并训练 tokenizer，运行：
 
 ```bash
-python BPE/tiny_story_bpe.py
+python -m BPE.tiny_story_bpe
 ```
 
 当前普通词表大小为 2000，另外注册 `<|endoftext|>`（ID 为 2000）和 `<|PADDING|>`（ID 为 2001）；注册后词表总大小为 2002。模型从 `len(tokenizer.vocab)` 获取实际词表大小。
 
 ### 3. 生成 token 缓存
 
-如果本地没有 `train_tensor.pt` 和 `val_tensor.pt`，只需要使用保存的 tokenizer 重新编码，不必重新训练 tokenizer。
+如果本地没有 `train_tensor.pt` 和 `val_tensor.pt`，只需要使用保存的 tokenizer 重新编码，不必重新训练 tokenizer。编码结果写入 `data/processed/language_model/`。
 
 下面是一次性编码片段，可临时保存为 Python 脚本，在仓库根目录运行：
 
 ```python
 import torch
 from BPE.MinBPE import RegexTokenizer
+from config.paths import TOKENIZER_MODEL_PATH, TRAIN_TEXT_PATH, VAL_TEXT_PATH, TRAIN_TOKENS_PATH, VAL_TOKENS_PATH
 
 tokenizer = RegexTokenizer()
-tokenizer.load("./tiny_story.model")
+tokenizer.load(str(TOKENIZER_MODEL_PATH))
 
 for split in ("train", "val"):
-    with open(f"./{split}_text.txt", encoding="utf-8") as f:
+    text_path = TRAIN_TEXT_PATH if split == "train" else VAL_TEXT_PATH
+    with text_path.open(encoding="utf-8") as f:
         text = f.read()
     ids = tokenizer.encode(text, {"<|endoftext|>"})
     tensor = torch.tensor(ids, dtype=torch.long)
-    torch.save(tensor, f"./{split}_tensor.pt")
+    tensor_path = TRAIN_TOKENS_PATH if split == "train" else VAL_TOKENS_PATH
+    torch.save(tensor, tensor_path)
 ```
 
 ### 4. 训练
 
 ```bash
-python MODEL/train.py
+python -m MODEL.train
 ```
 
 代码中保留了四组结构组合的对照配置（见下方列表），但**当前 MODEL/train.py 的可执行入口**在 `load_checkpoint=False` 时只训练 `RMSNorm + SwiGLU`；四组循环目前被注释：
@@ -129,8 +134,8 @@ ffn_types = ["GELU", "SwiGLU"]
 
 每组使用独立的 checkpoint 文件名，例如：
 
-- `best_checkpoint_RMSNorm_SwiGLU.pt`
-- `last_checkpoint_RMSNorm_SwiGLU.pt`
+- `artifacts/checkpoints/pretraining/best_checkpoint_RMSNorm_SwiGLU.pt`
+- `artifacts/checkpoints/pretraining/last_checkpoint_RMSNorm_SwiGLU.pt`
 
 Checkpoint 保存 `model_config`、模型权重、优化器状态、步数、loss 和早停状态。`norm_type`、`ffn_type` 也包含在 `model_config` 中，用于重建相同结构。
 
@@ -141,7 +146,7 @@ Checkpoint 保存 `model_config`、模型权重、优化器状态、步数、los
 ### 5. 性能测量与生成
 
 ```bash
-python MODEL/benchmark.py
+python -m MODEL.benchmark
 ```
 
 MODEL/benchmark.py 中保留了四组 checkpoint 的对照测量流程；具体运行前请检查当前主入口启用的实验和 checkpoint 文件是否存在。计时覆盖数据取样与传输、前向、反向和优化器更新，是训练步骤的整体耗时。
@@ -151,7 +156,7 @@ Benchmark 会在内存中继续更新模型参数，但当前脚本不会把这�
 `generate.py` 保留了早期 RoPE checkpoint 的实验路径。使用前需要调整 checkpoint 文件名，并确保 `model_config` 包含正确的 `norm_type` 和 `ffn_type`，再运行：
 
 ```bash
-python MODEL/generate.py
+python -m MODEL.generate
 ```
 
 生成时，`top_k=1` 使用贪心选择；`top_p` 不为 `None` 时采用 top-p 分支。动态 KV cache 将历史 K/V 与新 token 的 K/V 拼接；启用 cache 后，达到 `block_size` 上限会停止继续生成。
