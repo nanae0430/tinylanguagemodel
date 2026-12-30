@@ -1,7 +1,0 @@
-Metadata-Version: 2.4
-Name: tinylanguagemodel-rag
-Version: 0.1.0
-Summary: RAG pipeline package
-Requires-Python: >=3.11
-Requires-Dist: torch
-Requires-Dist: sentence-transformers
