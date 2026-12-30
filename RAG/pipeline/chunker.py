@@ -13,8 +13,16 @@ def chunk_document(
         end_char = min(start_char + chunk_size, doc_len)
         text = doc.text[start_char:end_char]
         doc_id = doc.doc_id
-        chunk_id = doc_id + ":" + str(start_char) + ":" + str(end_char)
-        chunked_document.append(Chunk(chunk_id, doc_id, start_char, end_char, text))
+
+        page = doc.metadata.get("page")
+        if page is not None:
+            chunk_id = f"{doc.doc_id}:{page}:{start_char}:{end_char}"
+        else:
+            chunk_id = f"{doc.doc_id}:{start_char}:{end_char}"
+
+        chunked_document.append(
+            Chunk(chunk_id, doc_id, start_char, end_char, text, doc.metadata.copy())
+        )
         if end_char == doc_len:
             break
     return chunked_document

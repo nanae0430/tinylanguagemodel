@@ -29,15 +29,14 @@ def load_documents(directory: str) -> list[Document]:
         relative_path = path.relative_to(root).as_posix()
         doc_id = hashlib.sha256(relative_path.encode("utf-8")).hexdigest()
         if path.suffix.lower() in [".txt", ".md"]:
-            doc_id = f"{path.suffix.lower()[1:]}:{doc_id}"
             text = path.read_text("utf-8")
-            documents.append(Document(doc_id, relative_path, text))
+            metadata = {}
+            documents.append(Document(doc_id, relative_path, text, metadata))
         elif path.suffix.lower() == ".pdf":
-            doc_id = f"{path.suffix.lower()[1:]}:{doc_id}"
             pages = [clean_text(page) for page in extract_pdf_pages(path)]
             for i in range(len(pages)):
-                page_id = f"{doc_id}:page{i}"
-                documents.append(Document(page_id, relative_path, pages[i]))
+                metadata = {"page": i}
+                documents.append(Document(doc_id, relative_path, pages[i], metadata))
 
     return documents
 

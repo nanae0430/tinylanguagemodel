@@ -6,6 +6,7 @@ class Document:
     doc_id: str
     source: str
     text: str
+    metadata: dict = field(default_factory=dict)
 
 
 @dataclass
