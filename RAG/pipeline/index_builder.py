@@ -7,13 +7,14 @@ from .storage import (
     save_source_map,
     load_source_map,
     load_index,
+    load_bm25_index,
 )
 from .loader import load_documents
 from sentence_transformers import SentenceTransformer
-from RAG.rag import build_bm25_index, tokenize
+from RAG.rag import build_bm25_index, tokenize, build_inverted_index
 from pathlib import Path
 from .loader import load_jsonl
-import torch
+import torch, math
 
 
 def build_index(
@@ -69,3 +70,32 @@ def append_index(
     # TODO 8: 保存新索引
     save_source_map(source_map, target_dir)
     save_index(embeddings, chunks, target_dir)
+
+
+def append_bm25_index(index: dict, new_docs: list[list[str]]) -> dict:
+    # TODO 1: 获取旧文档数量
+    num_docs = index["num_docs"]
+    doc_lengths = index["doc_lengths"]
+    # TODO 2: 构建新增文档的倒排索引
+    new_inverted_index = build_inverted_index(new_docs)
+    inverted_index = index["inverted_index"]
+    # TODO 3: 将新倒排索引合并到旧索引
+    inverted_index = {**inverted_index, **new_inverted_index}
+    # TODO 4: 更新 num_docs 和 doc_lengths
+    num_docs += len(new_docs)
+    new_doc_lengths = [len(doc) for doc in new_docs]
+    doc_lengths.extend(new_doc_lengths)
+    # TODO 5: 重新计算 avgdl
+    avgdl = sum(doc_lengths) / num_docs
+
+    # TODO 6: 重新计算所有词的 IDF
+    idf_scores = {
+        term: math.log(
+            1
+            + (num_docs - len(inverted_index.get(term, {})) + 0.5)
+            / (len(inverted_index.get(term, {})) + 0.5)
+        )
+        for term in inverted_index
+    }
+
+    return index
