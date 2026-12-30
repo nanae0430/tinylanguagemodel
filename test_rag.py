@@ -17,7 +17,7 @@ api_key = config.get("DEEPSEEK_API_KEY")
 base_url = config.get("DEEPSEEK_BASE_URL")
 model = config.get("DEEPSEEK_MODEL")
 
-source_map = load_source_map("RAG/index_smoke")
+source_map = load_source_map("RAG/index")
 if not api_key:
     raise ValueError("Missing DEEPSEEK_API_KEY in .env")
 
@@ -30,11 +30,11 @@ embedding_model = SentenceTransformer(
 reranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
 # 3. 从 RAG/index_smoke 加载索引
 # TODO
-embeddings, chunks = load_index("RAG/index_smoke")
-bm25_index = load_bm25_index("RAG/index_smoke")
+embeddings, chunks = load_index("RAG/index")
+bm25_index = load_bm25_index("RAG/index")
 
 # 4. 用户输入 Query
-query = "Who is Miku?"
+query = "冲击片雷管是什么?"
 
 # 5. 调用 retrieve() 获取 Top-K Chunks
 # TODO
@@ -52,9 +52,10 @@ answer = generate_answer(prompt, client, model=model or "deepseek-flash")
 # TODO
 print(f"answer:\n{answer}\n\n")
 for i, (chunk, score) in enumerate(topk_chunks, start=1):
-    print(f"[{i}] {source_map[chunk.doc_id]}")
-    print(f"\tChunk ID: {chunk.chunk_id}")
-    print(f"\tScore: {score:.4f}")
+    page = chunk.metadata.get("page")
+    print(f"[{i}]{page} {source_map[chunk.doc_id]}")
+    print(f"Chunk ID: {chunk.chunk_id}")
+    print(f"Score: {score:.4f}")
 
 from RAG.pipeline.citation import validate_citations
 
