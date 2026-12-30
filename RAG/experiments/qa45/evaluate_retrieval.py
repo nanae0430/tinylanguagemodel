@@ -16,10 +16,10 @@ from collections import defaultdict
 from sentence_transformers import SentenceTransformer, CrossEncoder
 from RAG.pipeline.storage import load_index, load_bm25_index
 from RAG.pipeline.query_pipeline import retrieve
+from config.paths import QA45_DATA_DIR, QA45_INDEX_DIR
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "RAG" / "eval_45"
-INDEX = ROOT / "RAG" / "index" / "qa45"
+DATA = QA45_DATA_DIR
+INDEX = QA45_INDEX_DIR
 
 
 def read_questions():

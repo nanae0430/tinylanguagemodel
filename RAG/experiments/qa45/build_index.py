@@ -16,10 +16,10 @@ from RAG.pipeline.schema import Chunk
 from RAG.pipeline.embedding import encode_chunks
 from RAG.pipeline.storage import save_index, save_bm25_index, save_source_map
 from RAG.retrieval.bm25 import build_bm25_index, tokenize
+from config.paths import QA45_DATA_DIR, QA45_INDEX_DIR
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA_DIR = ROOT / "RAG" / "eval_45"
-INDEX_DIR = ROOT / "RAG" / "index" / "qa45"
+DATA_DIR = QA45_DATA_DIR
+INDEX_DIR = QA45_INDEX_DIR
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 

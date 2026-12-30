@@ -1,0 +1,52 @@
+"""Canonical filesystem paths for the TinyLanguageModel project."""
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DATA_DIR = DATA_DIR / "raw"
+PROCESSED_DATA_DIR = DATA_DIR / "processed"
+ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
+TOKENIZERS_DIR = ARTIFACTS_DIR / "tokenizers"
+CHECKPOINTS_DIR = ARTIFACTS_DIR / "checkpoints"
+PRETRAINING_CHECKPOINT_DIR = CHECKPOINTS_DIR / "pretraining"
+SFT_CHECKPOINT_DIR = CHECKPOINTS_DIR / "sft"
+INDEXES_DIR = ARTIFACTS_DIR / "indexes"
+EVALUATIONS_DIR = ARTIFACTS_DIR / "evaluations"
+
+LANGUAGE_MODEL_RAW_DIR = RAW_DATA_DIR / "language_model"
+LANGUAGE_MODEL_PROCESSED_DIR = PROCESSED_DATA_DIR / "language_model"
+TINY_STORIES_TEXT_PATH = LANGUAGE_MODEL_RAW_DIR / "TinyStories-valid.txt"
+SHAKESPEARE_TEXT_PATH = LANGUAGE_MODEL_RAW_DIR / "tiny_shakespeare.txt"
+TRAIN_TEXT_PATH = LANGUAGE_MODEL_PROCESSED_DIR / "train_text.txt"
+VAL_TEXT_PATH = LANGUAGE_MODEL_PROCESSED_DIR / "val_text.txt"
+TRAIN_TOKENS_PATH = LANGUAGE_MODEL_PROCESSED_DIR / "train_tensor.pt"
+VAL_TOKENS_PATH = LANGUAGE_MODEL_PROCESSED_DIR / "val_tensor.pt"
+
+SFT_RAW_DIR = RAW_DATA_DIR / "sft"
+SFT_PROCESSED_DIR = PROCESSED_DATA_DIR / "sft"
+SFT_RAW_DATA_PATH = SFT_RAW_DIR / "databricks-dolly-15k.jsonl"
+SFT_PROCESSED_DATA_PATH = SFT_PROCESSED_DIR / "data_filtered.jsonl"
+
+TOKENIZER_MODEL_PATH = TOKENIZERS_DIR / "tiny_story.model"
+TOKENIZER_VOCAB_PATH = TOKENIZERS_DIR / "tiny_story.vocab"
+
+BENCHMARK_RAW_DIR = RAW_DATA_DIR / "benchmarks"
+BENCHMARK_PROCESSED_DIR = PROCESSED_DATA_DIR / "benchmarks"
+SCIFACT_ARCHIVE_PATH = BENCHMARK_RAW_DIR / "scifact" / "scifact.zip"
+SCIFACT_BENCHMARK_DIR = BENCHMARK_PROCESSED_DIR / "scifact"
+SCIFACT_MINI_DIR = SCIFACT_BENCHMARK_DIR / "mini"
+SCIFACT_FULL_DIR = SCIFACT_BENCHMARK_DIR / "full"
+SCIFACT_INDEX_DIR = INDEXES_DIR / "scifact"
+
+QA45_DATA_DIR = BENCHMARK_PROCESSED_DIR / "qa45"
+QA45_INDEX_DIR = INDEXES_DIR / "qa45"
+QA45_EVALUATION_DIR = EVALUATIONS_DIR / "qa45"
+PDF_INDEX_DIR = INDEXES_DIR / "pdf"
+SMOKE_INDEX_DIR = INDEXES_DIR / "smoke" / "documents"
+SMOKE_STORAGE_DIR = INDEXES_DIR / "smoke" / "storage"
+DOCUMENTS_DIR = PROJECT_ROOT / "documents"
+
+
+def ensure_dir(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    return path

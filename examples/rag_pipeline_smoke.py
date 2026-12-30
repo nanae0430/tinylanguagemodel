@@ -4,6 +4,7 @@ from RAG.pipeline.embedding import encode_chunks
 from sentence_transformers import SentenceTransformer
 from RAG.pipeline.storage import save_index, load_index
 import torch
+from config.paths import SCIFACT_MINI_DIR, SMOKE_INDEX_DIR, SMOKE_STORAGE_DIR
 
 doc = Document("001", "test.txt", "ABCDEFGHIJK")
 
@@ -29,9 +30,9 @@ assert embeddings.shape == (len(chunks), 384)
 assert empty.shape == (0, 384)
 
 
-save_index(embeddings, chunks, "RAG/index")
+save_index(embeddings, chunks, str(SMOKE_STORAGE_DIR))
 
-loaded_embeddings, loaded_chunks = load_index("RAG/index")
+loaded_embeddings, loaded_chunks = load_index(str(SMOKE_STORAGE_DIR))
 
 assert torch.equal(embeddings.cpu(), loaded_embeddings)
 assert chunks == loaded_chunks
@@ -42,19 +43,19 @@ from RAG.pipeline.index_builder import build_index
 
 build_index(
     source_dir="RAG/test_data",
-    index_dir="RAG/index_smoke",
+    index_dir=str(SMOKE_INDEX_DIR),
     model=model,
     chunk_size=500,
     overlap=100,
 )
 
-embeddings, chunks = load_index("RAG/index_smoke")
+embeddings, chunks = load_index(str(SMOKE_INDEX_DIR))
 
 assert embeddings.shape[0] == len(chunks)
 assert len(chunks) == 3
 from RAG.pipeline.storage import load_source_map
 
-source_map = load_source_map("RAG/index_smoke")
+source_map = load_source_map(str(SMOKE_INDEX_DIR))
 
 assert len(source_map) == 3
 assert all(chunk.doc_id in source_map for chunk in chunks)
@@ -90,7 +91,7 @@ bm25_index = build_bm25_index([tokenize(chunk.text) for chunk in chunks])
 
 from RAG.pipeline.storage import save_bm25_index, load_bm25_index
 
-loaded_bm25 = load_bm25_index("RAG/index_smoke")
+loaded_bm25 = load_bm25_index(str(SMOKE_INDEX_DIR))
 
 assert bm25_index == loaded_bm25
 
@@ -214,7 +215,7 @@ assert not validate_citations("No citation here.", candidates)
 print("Citation Validation test passed!")
 from RAG.pipeline.loader import load_jsonl
 
-docs = load_jsonl("scifact_benchmark/mini/corpus.jsonl")
+docs = load_jsonl(str(SCIFACT_MINI_DIR / "corpus.jsonl"))
 
 print("Document count:", len(docs))
 print("First document:", docs[0])

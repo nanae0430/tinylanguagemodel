@@ -6,12 +6,13 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 from RAG.pipeline.index_builder import build_index
+from config.paths import PDF_INDEX_DIR
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path, help="Path to the PDF to index")
-    parser.add_argument("--index-dir", type=Path, default=Path("RAG/index"))
+    parser.add_argument("--index-dir", type=Path, default=PDF_INDEX_DIR)
     parser.add_argument(
         "--embedding-model",
         default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from RAG import build_dataset
+from RAG.scripts import build_scifact_dataset as build_dataset
 from RAG.evaluation import RetrievalDataset, metrics
 
 

@@ -1,26 +1,45 @@
+# Python
 __pycache__/
-*.pyc
-*.pt
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and local settings
 .venv/
 venv/
-.vscode/
-.idea/
-*.log
-*.jsonl
-scifact_benchmark
-RAG/index/
-RAG/index_smoke/
 .env
 .env.*
 !.env.example
+.vscode/
+.idea/
+
+# Build/install metadata
+build/
+dist/
 *.egg-info/
-LLM_RAG_QA_Eval_45/
-LOCAL_USAGE.md
-eval_45
-document/
-# Test and local experiment outputs
-.pytest_cache/
-.coverage
-htmlcov/
+
+# Logs
+*.log
+
+# Model checkpoints, embeddings, and generated indexes
 artifacts/checkpoints/
 artifacts/indexes/
+artifacts/evaluations/
+*.pt
+
+# Generated/processed datasets are reproducible or local-only
+data/processed/
+data/raw/benchmarks/qa45/
+RAG/eval_45/
+RAG/LLM_RAG_QA_Eval_45/
+RAG/index/
+RAG/index_*/
+scifact_benchmark/
+RAG/experiment/scifact_benchmark/
+
+# Local-only notes
+LOCAL_USAGE.md
+document/

@@ -2,6 +2,8 @@ from BPE.MinBPE import RegexTokenizer
 from MODEL.tinylanguagemodel import TinyLanguageModel, train
 import torch
 
+from config.paths import PRETRAINING_CHECKPOINT_DIR, TOKENIZER_MODEL_PATH, TRAIN_TOKENS_PATH, VAL_TOKENS_PATH, ensure_dir
+
 torch.manual_seed(39)
 
 # with open("./train_text.txt", "r", encoding="utf-8") as f:
@@ -21,7 +23,7 @@ lr = 0.001
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 tokenizer = RegexTokenizer()
-tokenizer.load("./tiny_story.model")
+tokenizer.load(str(TOKENIZER_MODEL_PATH))
 vocab_size = len(tokenizer.vocab)
 norm_types = ["LayerNorm", "RMSNorm"]
 ffn_types = ["GELU", "SwiGLU"]
@@ -33,11 +35,12 @@ ffn_types = ["GELU", "SwiGLU"]
 # torch.save(train_data, "./train_tensor.pt")
 # torch.save(val_data, "./val_tensor.pt")
 
-train_data = torch.load("./train_tensor.pt", weights_only=True)
-val_data = torch.load("./val_tensor.pt", weights_only=True)
+ensure_dir(PRETRAINING_CHECKPOINT_DIR)
+train_data = torch.load(TRAIN_TOKENS_PATH, map_location="cpu", weights_only=True)
+val_data = torch.load(VAL_TOKENS_PATH, map_location="cpu", weights_only=True)
 if load_checkpoint:
     path = "RMSNorm_SwiGLU"
-    check_point = torch.load(f"./last_checkpoint_{path}.pt", device)
+    check_point = torch.load(PRETRAINING_CHECKPOINT_DIR / f"last_checkpoint_{path}.pt", map_location=device, weights_only=True)
     model = TinyLanguageModel(**check_point["model_config"]).to(device)
     model.load_state_dict(check_point["model_state_dict"])
     optimizer = torch.optim.AdamW(params=model.parameters())

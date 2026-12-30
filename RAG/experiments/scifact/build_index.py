@@ -4,10 +4,10 @@ import time
 from sentence_transformers import SentenceTransformer
 from RAG.pipeline.index_builder import build_index
 from RAG.pipeline.storage import load_index, load_source_map
+from config.paths import SCIFACT_MINI_DIR, SCIFACT_INDEX_DIR
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA_DIR = ROOT / "scifact_benchmark" / "mini"
-INDEX_DIR = ROOT / "RAG" / "index_scifact"
+DATA_DIR = SCIFACT_MINI_DIR
+INDEX_DIR = SCIFACT_INDEX_DIR
 
 model = SentenceTransformer(
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -25,8 +25,8 @@ build_index(
 
 elapsed = time.perf_counter() - start
 
-embeddings, chunks = load_index("RAG/index_scifact")
-source_map = load_source_map("RAG/index_scifact")
+embeddings, chunks = load_index(str(INDEX_DIR))
+source_map = load_source_map(str(INDEX_DIR))
 
 print(f"Build time: {elapsed:.2f}s")
 print(f"Documents: {len(source_map)}")

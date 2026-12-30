@@ -2,9 +2,9 @@ from RAG.evaluation import RetrievalDataset, metrics
 from RAG.rag import bm25, tokenize, build_bm25_index, bm25_search, cos_similarity, rrf
 import torch, time
 from pathlib import Path
+from config.paths import SCIFACT_MINI_DIR
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA_DIR = ROOT / "scifact_benchmark" / "mini"
+DATA_DIR = SCIFACT_MINI_DIR
 from sentence_transformers import SentenceTransformer
 from sentence_transformers import CrossEncoder
 

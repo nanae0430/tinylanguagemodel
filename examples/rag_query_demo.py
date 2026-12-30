@@ -9,16 +9,17 @@ from RAG.pipeline.storage import load_index, load_bm25_index, load_source_map
 from RAG.pipeline.query_pipeline import retrieve
 from RAG.pipeline.prompt_builder import build_prompt
 from RAG.pipeline.generator import generate_answer
+from config.paths import PROJECT_ROOT, SMOKE_INDEX_DIR
 
 # 1. 读取 .env，初始化 DeepSeek Client
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = PROJECT_ROOT
 config = dotenv_values(ROOT / ".env")
 
 api_key = config.get("DEEPSEEK_API_KEY")
 base_url = config.get("DEEPSEEK_BASE_URL")
 model = config.get("DEEPSEEK_MODEL")
 
-source_map = load_source_map(str(ROOT / "RAG" / "index"))
+source_map = load_source_map(str(SMOKE_INDEX_DIR))
 if not api_key:
     raise ValueError("Missing DEEPSEEK_API_KEY in .env")
 
@@ -31,8 +32,8 @@ embedding_model = SentenceTransformer(
 reranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
 # 3. 从 RAG/index_smoke 加载索引
 # TODO
-embeddings, chunks = load_index(str(ROOT / "RAG" / "index"))
-bm25_index = load_bm25_index(str(ROOT / "RAG" / "index"))
+embeddings, chunks = load_index(str(SMOKE_INDEX_DIR))
+bm25_index = load_bm25_index(str(SMOKE_INDEX_DIR))
 
 # 4. 用户输入 Query
 query = "简要介绍一下冲击片雷管?"

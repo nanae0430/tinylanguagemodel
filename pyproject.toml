@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tinylanguagemodel-rag"
 version = "0.1.0"
-description = "RAG pipeline package"
+description = "PyTorch language-model experiments and a modular RAG pipeline"
 requires-python = ">=3.11"
 dependencies = [
     "torch",
@@ -15,7 +15,7 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["RAG*"]
+include = ["BPE*", "MODEL*", "SFT*", "RAG*", "config*"]
 namespaces = true
 
 [project.optional-dependencies]

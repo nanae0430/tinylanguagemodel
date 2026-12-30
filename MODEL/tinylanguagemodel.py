@@ -1,5 +1,8 @@
 import torch, math
+from pathlib import Path
+
 import torch.nn as nn
+from config.paths import PRETRAINING_CHECKPOINT_DIR
 import torch.nn.functional as F
 
 
@@ -473,6 +476,7 @@ def train(
     non_improve=0,
     is_eval=True,
     path="",
+    checkpoint_dir=None,
 ):
 
     model.train()
@@ -518,6 +522,7 @@ def train(
                 optimizer=optimizer,
                 step=step,
                 path=path,
+                checkpoint_dir=checkpoint_dir,
             )
             if non_improve >= patience:
                 return
@@ -534,7 +539,11 @@ def save_model(
     step,
     path,
     lora_config=None,
+    checkpoint_dir=None,
 ):
+    checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir is not None else PRETRAINING_CHECKPOINT_DIR
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
     if current_eval_loss < best_val_loss - min_delta:
         best_val_loss = current_eval_loss
         non_improve = 0
@@ -550,7 +559,7 @@ def save_model(
                 "non_improve": non_improve,
                 "lora_config": lora_config,
             },
-            "best_checkpoint.pt" if path == "" else f"best_checkpoint_{path}.pt",
+            checkpoint_dir / ("best_checkpoint.pt" if path == "" else f"best_checkpoint_{path}.pt"),
         )
     else:
         non_improve += 1
@@ -566,7 +575,7 @@ def save_model(
             "non_improve": non_improve,
             "lora_config": lora_config,
         },
-        "last_checkpoint.pt" if path == "" else f"last_checkpoint_{path}.pt",
+        checkpoint_dir / ("last_checkpoint.pt" if path == "" else f"last_checkpoint_{path}.pt"),
     )
     return best_val_loss, non_improve
 

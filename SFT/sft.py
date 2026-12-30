@@ -1,6 +1,7 @@
 import torch, re, random, json
 from MODEL.tinylanguagemodel import TinyLanguageModel, save_model, LoRALinear
 from BPE.MinBPE import RegexTokenizer
+from config.paths import PRETRAINING_CHECKPOINT_DIR, SFT_CHECKPOINT_DIR, SFT_PROCESSED_DATA_PATH, TOKENIZER_MODEL_PATH, ensure_dir
 
 torch.manual_seed(39)
 
@@ -231,6 +232,7 @@ def train_sft(
                 step=step,
                 path=path,
                 lora_config=lora_config,
+                checkpoint_dir=SFT_CHECKPOINT_DIR,
             )
             if non_improve >= patience:
                 return
@@ -341,7 +343,7 @@ def test_lora_model(
 
 
 def load_lora(checkpoint_path, device, model_optimizer_only=True):
-    checkpoint = torch.load(checkpoint_path)
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     step = checkpoint["step"]
     model_config = checkpoint["model_config"]
     model_state_dict = checkpoint["model_state_dict"]
@@ -453,9 +455,10 @@ if __name__ == "__main__":
     # assert torch.allclose(logits3, logits2, rtol=1e-5, atol=1e-5)
     # print(f"atol:{1e-5}\nmax abs error:{(logits2 - logits3).abs().max().item():.4e}")
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    tokenizer = RegexTokenizer().load("tiny_story.model")
+    ensure_dir(SFT_CHECKPOINT_DIR)
+    tokenizer = RegexTokenizer().load(str(TOKENIZER_MODEL_PATH))
     vocab_size = len(tokenizer.vocab)
-    checkpoint = torch.load("best_checkpoint_RMSNorm_SwiGLU.pt")
+    checkpoint = torch.load(PRETRAINING_CHECKPOINT_DIR / "best_checkpoint_RMSNorm_SwiGLU.pt", map_location=device, weights_only=True)
     model_config = checkpoint["model_config"]
     model_state_dict = checkpoint["model_state_dict"]
     model = TinyLanguageModel(**model_config).to(device)
@@ -494,7 +497,7 @@ if __name__ == "__main__":
     # with open("data_filtered.jsonl", "w", encoding="utf-8") as f:
     #     for data in data_filtered:
     #         f.write(json.dumps(data, ensure_ascii=False) + "\n")
-    with open("data_filtered.jsonl", "r", encoding="utf-8") as f:
+    with SFT_PROCESSED_DATA_PATH.open("r", encoding="utf-8") as f:
         datas = [json.loads(line) for line in f if line.strip()]
     for data in datas:
         instruction = "User:" + data["instruction"] + "\n"
@@ -540,15 +543,15 @@ if __name__ == "__main__":
     # )
 
     prompts = val_data[:3]
-    checkpoint1 = torch.load("last_checkpoint_RMSNorm_SwiGLU.pt")
+    checkpoint1 = torch.load(PRETRAINING_CHECKPOINT_DIR / "last_checkpoint_RMSNorm_SwiGLU.pt", map_location=device, weights_only=True)
     model_config1 = checkpoint1["model_config"]
     model1 = TinyLanguageModel(**model_config1).to(device)
     model_state_dict1 = checkpoint1["model_state_dict"]
     model1.load_state_dict(model_state_dict1)
     model1.requires_grad_(False)
 
-    model2, _ = load_lora("last_checkpoint_RMSNorm_SwiGLU_lora_qkv.pt", device)
-    model3, _ = load_lora("last_checkpoint_RMSNorm_SwiGLU_lora_qkv_r8.pt", device)
+    model2, _ = load_lora(SFT_CHECKPOINT_DIR / "last_checkpoint_RMSNorm_SwiGLU_lora_qkv.pt", device)
+    model3, _ = load_lora(SFT_CHECKPOINT_DIR / "last_checkpoint_RMSNorm_SwiGLU_lora_qkv_r8.pt", device)
 
     model1.eval()
     model2.eval()

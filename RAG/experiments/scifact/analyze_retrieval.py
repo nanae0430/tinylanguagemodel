@@ -8,10 +8,10 @@ import torch
 import numpy as np
 import time
 from pathlib import Path
+from config.paths import SCIFACT_MINI_DIR, SCIFACT_INDEX_DIR
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA_DIR = ROOT / "scifact_benchmark" / "mini"
-INDEX_DIR = ROOT / "RAG" / "index_scifact"
+DATA_DIR = SCIFACT_MINI_DIR
+INDEX_DIR = SCIFACT_INDEX_DIR
 
 
 def measure_time(fn):
@@ -30,7 +30,7 @@ def measure_time(fn):
 data = RetrievalDataset(str(DATA_DIR), split="dev")
 
 embeddings, chunks = load_index(str(INDEX_DIR))
-bm25_index = load_bm25_index("RAG/index_scifact")
+bm25_index = load_bm25_index(str(INDEX_DIR))
 
 embedding_model = SentenceTransformer(
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

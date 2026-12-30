@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 from typing import Sequence
 
+from config.paths import SCIFACT_MINI_DIR
+
 
 def read_jsonl(path: Path):
     with path.open(encoding="utf-8") as f:
@@ -77,7 +79,7 @@ def metrics(ranked_doc_ids: Sequence[Sequence[str]], gold_sets: Sequence[set[str
 if __name__ == "__main__":
     import argparse
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="scifact_benchmark/mini")
+    p.add_argument("--data", default=str(SCIFACT_MINI_DIR))
     p.add_argument("--split", default="test", choices=["all", "dev", "test"])
     args = p.parse_args()
     ds = RetrievalDataset(args.data, split=args.split)

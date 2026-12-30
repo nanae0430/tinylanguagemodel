@@ -1,7 +1,19 @@
 import torch, time
 from MODEL.tinylanguagemodel import TinyLanguageModel, train, get_batch
+from config.paths import PRETRAINING_CHECKPOINT_DIR, TRAIN_TOKENS_PATH
 
 torch.manual_seed(39)
+
+
+def sync_device(device):
+    if str(device).startswith("cuda") and torch.cuda.is_available():
+        torch.cuda.synchronize(device)
+
+
+def peak_memory_mb(device):
+    if str(device).startswith("cuda") and torch.cuda.is_available():
+        return torch.cuda.max_memory_allocated(device) / 1024**2
+    return 0.0
 
 
 def benchmark_training(
@@ -25,8 +37,8 @@ def benchmark_training(
         loss.backward()
         optimizer.step()
     print(f"logits.dtype:{logits.dtype}\tloss.dtype:{loss.dtype}")
-    torch.cuda.synchronize()
-    torch.cuda.reset_peak_memory_stats()
+    sync_device(device)
+    torch.cuda.reset_peak_memory_stats(device) if str(device).startswith("cuda") and torch.cuda.is_available() else None
     start_time = time.perf_counter()
 
     for _ in range(measure_steps):
@@ -39,9 +51,9 @@ def benchmark_training(
         loss.backward()
         optimizer.step()
 
-    torch.cuda.synchronize()
+    sync_device(device)
     end_time = time.perf_counter()
-    peak_memory = torch.cuda.max_memory_allocated() / 1024**2
+    peak_memory = peak_memory_mb(device)
     elapsed_seconds = end_time - start_time
     time_per_step = elapsed_seconds / measure_steps * 1000
     token_num = measure_steps * batch_size * model.block_size
@@ -72,8 +84,8 @@ def benchmark_generate(
         result, logits, K, V = model.generate(
             data, max_new_token, top_k=1, use_cache=use_cache, eos_token=-1
         )
-    torch.cuda.synchronize()
-    torch.cuda.reset_peak_memory_stats()
+    sync_device(device)
+    torch.cuda.reset_peak_memory_stats(device) if str(device).startswith("cuda") and torch.cuda.is_available() else None
     start_time = time.perf_counter()
     K, V = None, None
     for _ in range(measure_steps):
@@ -84,9 +96,9 @@ def benchmark_generate(
         result, logits, K, V = model.generate(
             data, max_new_token, top_k=1, use_cache=use_cache, K=K, V=V, eos_token=-1
         )
-    torch.cuda.synchronize()
+    sync_device(device)
     end_time = time.perf_counter()
-    peak_memory = torch.cuda.max_memory_allocated() / 1024**2
+    peak_memory = peak_memory_mb(device)
     elapsed_seconds = end_time - start_time
     time_per_step = elapsed_seconds / measure_steps * 1000
     token_num = measure_steps * batch_size * max_new_token
@@ -123,9 +135,9 @@ if __name__ == "__main__":
         for ffn_type in ["GELU", "SwiGLU"]:
             path = norm_type + "_" + ffn_type
             print("*" * 10 + path + "*" * 10)
-            train_data = torch.load("./train_tensor.pt", weights_only=True)
+            train_data = torch.load(TRAIN_TOKENS_PATH, map_location="cpu", weights_only=True)
             check_point = torch.load(
-                f"./last_checkpoint_{path}.pt", device, weights_only=True
+                PRETRAINING_CHECKPOINT_DIR / f"last_checkpoint_{path}.pt", map_location=device, weights_only=True
             )
             config = dict(check_point["model_config"])
             config["norm_type"] = norm_type
@@ -205,7 +217,7 @@ if __name__ == "__main__":
     # #     False,
     # #     True,
     # # ):
-    # #     torch.cuda.synchronize()
+    # #     sync_device(device)
 
     # #     with torch.profiler.profile(
     # #         activities=[
@@ -220,7 +232,7 @@ if __name__ == "__main__":
     # #             top_k=1,
     # #             use_cache=cache_enabled,
     # #         )
-    # #         torch.cuda.synchronize()
+    # #         sync_device(device)
 
     # #     print(f"use_cache={cache_enabled}")
     # #     print(prof.key_averages().table(sort_by="self_cpu_time_total", row_limit=10))
