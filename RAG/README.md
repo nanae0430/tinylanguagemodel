@@ -111,7 +111,7 @@ python -m pip install sentence-transformers openai python-dotenv numpy
 仓库根目录已保存 `data/raw/benchmarks/scifact/scifact.zip`；亦可使用 `build_dataset.py` 的自动下载功能。
 
 ~~~bash
-python RAG/scripts/build_scifact_dataset.py --source data/raw/benchmarks/scifact/scifact.zip --output data/processed/benchmarks/scifact --no-full
+python -m RAG.scripts.build_scifact_dataset --source data/raw/benchmarks/scifact/scifact.zip --output data/processed/benchmarks/scifact --no-full
 ~~~
 
 默认生成：
@@ -171,7 +171,7 @@ python -m RAG.experiments.scifact.evaluate_test
 
 ### 3.4 三文档端到端 RAG Smoke Test
 
-先运行 `python -m examples.rag_pipeline_smoke` 以构建 `RAG/index_smoke`。在根目录创建仅供本地使用的 `.env`：
+先运行 `python -m examples.rag_pipeline_smoke` 以构建 `artifacts/indexes/smoke/documents`。在根目录创建仅供本地使用的 `.env`：
 
 ~~~dotenv
 DEEPSEEK_API_KEY=your_api_key
