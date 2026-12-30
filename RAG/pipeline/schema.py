@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -15,3 +15,4 @@ class Chunk:
     start_char: int
     end_char: int
     text: str
+    metadata: dict = field(default_factory=dict)

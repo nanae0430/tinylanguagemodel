@@ -1,7 +1,20 @@
 from pathlib import Path
 import hashlib
 from .schema import Document
-import json
+import json, re, pymupdf, unicodedata
+
+
+def extract_pdf_pages(path: str) -> list[str]:
+    with pymupdf.open(path) as pdf:
+        return [page.get_text() for page in pdf]
+
+
+def clean_text(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"(?<=\w)-\n(?=\w)", "", text)
+    text = re.sub(r"(?<!\n)\n(?!\n)", " ", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    return text.strip()
 
 
 def load_documents(directory: str) -> list[Document]:
@@ -13,12 +26,19 @@ def load_documents(directory: str) -> list[Document]:
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
-        if path.suffix.lower() not in [".txt", ".md"]:
-            continue
-        text = path.read_text("utf-8")
         relative_path = path.relative_to(root).as_posix()
         doc_id = hashlib.sha256(relative_path.encode("utf-8")).hexdigest()
-        documents.append(Document(doc_id, relative_path, text))
+        if path.suffix.lower() in [".txt", ".md"]:
+            doc_id = f"{path.suffix.lower()[1:]}:{doc_id}"
+            text = path.read_text("utf-8")
+            documents.append(Document(doc_id, relative_path, text))
+        elif path.suffix.lower() == ".pdf":
+            doc_id = f"{path.suffix.lower()[1:]}:{doc_id}"
+            pages = [clean_text(page) for page in extract_pdf_pages(path)]
+            for i in range(len(pages)):
+                page_id = f"{doc_id}:page{i}"
+                documents.append(Document(page_id, relative_path, pages[i]))
+
     return documents
 
 
