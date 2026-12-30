@@ -80,7 +80,11 @@ def append_bm25_index(index: dict, new_docs: list[list[str]]) -> dict:
     new_inverted_index = build_inverted_index(new_docs)
     inverted_index = index["inverted_index"]
     # TODO 3: 将新倒排索引合并到旧索引
-    inverted_index = {**inverted_index, **new_inverted_index}
+    for term, posting in new_inverted_index.items():
+        target = inverted_index.setdefault(term, {})
+
+        for doc_id, freq in posting.items():
+            target[doc_id + num_docs] = freq
     # TODO 4: 更新 num_docs 和 doc_lengths
     num_docs += len(new_docs)
     new_doc_lengths = [len(doc) for doc in new_docs]
@@ -98,4 +102,10 @@ def append_bm25_index(index: dict, new_docs: list[list[str]]) -> dict:
         for term in inverted_index
     }
 
-    return index
+    return {
+        "inverted_index": inverted_index,
+        "num_docs": num_docs,
+        "doc_lengths": doc_lengths,
+        "avgdl": avgdl,
+        "idf_scores": idf_scores,
+    }
