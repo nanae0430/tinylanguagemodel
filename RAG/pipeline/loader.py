@@ -34,9 +34,9 @@ def load_documents(directory: str) -> list[Document]:
             documents.append(Document(doc_id, relative_path, text, metadata))
         elif path.suffix.lower() == ".pdf":
             pages = [clean_text(page) for page in extract_pdf_pages(path)]
-            for i in range(len(pages)):
-                metadata = {"page": i}
-                documents.append(Document(doc_id, relative_path, pages[i], metadata))
+            for page_num, text in enumerate(pages, start=1):
+                metadata = {"page": page_num}
+                documents.append(Document(doc_id, relative_path, text, metadata))
 
     return documents
 
