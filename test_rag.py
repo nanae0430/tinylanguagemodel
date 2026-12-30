@@ -34,12 +34,12 @@ embeddings, chunks = load_index("RAG/index")
 bm25_index = load_bm25_index("RAG/index")
 
 # 4. 用户输入 Query
-query = "冲击片雷管是什么?"
+query = "简要介绍一下冲击片雷管?"
 
 # 5. 调用 retrieve() 获取 Top-K Chunks
 # TODO
 topk_chunks = retrieve(
-    query, embeddings, chunks, bm25_index, embedding_model, reranker_model
+    query, embeddings, chunks, bm25_index, embedding_model, reranker_model, final_k=5
 )
 
 # 6. 调用 build_prompt() 构造 Prompt
@@ -53,7 +53,7 @@ answer = generate_answer(prompt, client, model=model or "deepseek-flash")
 print(f"answer:\n{answer}\n\n")
 for i, (chunk, score) in enumerate(topk_chunks, start=1):
     page = chunk.metadata.get("page")
-    print(f"[{i}]{page} {source_map[chunk.doc_id]}")
+    print(f"[{i}]page:{page} {source_map[chunk.doc_id]}")
     print(f"Chunk ID: {chunk.chunk_id}")
     print(f"Score: {score:.4f}")
 
