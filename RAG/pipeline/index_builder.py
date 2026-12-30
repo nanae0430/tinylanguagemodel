@@ -70,6 +70,13 @@ def append_index(
     # TODO 8: 保存新索引
     save_source_map(source_map, target_dir)
     save_index(embeddings, chunks, target_dir)
+    old_bm25_index = load_bm25_index(old_index_dir)
+
+    new_bm25_index = append_bm25_index(
+        old_bm25_index, [tokenize(chunk.text) for chunk in new_chunks]
+    )
+
+    save_bm25_index(new_bm25_index, target_dir)
 
 
 def append_bm25_index(index: dict, new_docs: list[list[str]]) -> dict:
